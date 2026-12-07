@@ -350,9 +350,11 @@ select.in{padding:0 4px}
 .bti .ic{width:100%;height:100%}
 .bti.clr .ic{filter:grayscale(1);opacity:.28}
 .bti.clr::after{content:"";position:absolute;inset:0;background:center/60% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%2316171a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-.bf{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 10px 8px 11px;border-top:1px solid var(--line3)}.bf .ldb{margin-left:auto}
-@media (max-width:359px){.bh{flex-wrap:wrap;row-gap:4px}.bf{flex-wrap:wrap;row-gap:6px}.bf .bsum{display:flex;flex-wrap:wrap;column-gap:8px;flex:1 1 0;min-width:min-content}.bf .bsum em,.bf .bsum i{margin-left:0}.bf .sp{display:none}}
-.bsum{font-size:12px;color:var(--mu2);font-variant-numeric:tabular-nums;white-space:nowrap}.bsum em{font-style:normal;margin-left:8px;color:var(--mu)}.bsum i{font-style:normal;margin-left:8px}.bsum{display:flex;flex-wrap:wrap;column-gap:8px;max-width:100%}.bsum i{margin-left:0}.bsw{white-space:nowrap}
+.bfp{display:flex;align-items:center;padding:5px 10px 5px 11px;border-top:1px solid var(--line3);background:var(--s1)}
+.bfp .pgo{padding:0;font-size:11.5px;color:var(--warn)}.bfp .pgo em{color:var(--warn);font-weight:700}
+.bf{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px 8px 11px;border-top:1px solid var(--line3)}.bf .ldb{margin-left:auto}.bf .btn.sm{padding:0 8px}
+@media (max-width:359px){.bh{flex-wrap:wrap;row-gap:4px}.bf{flex-wrap:wrap;row-gap:6px}.bf .bsum{display:flex;flex-wrap:wrap;column-gap:6px;flex:1 1 0;min-width:min-content}.bf .bsum em,.bf .bsum i{margin-left:0}.bf .sp{display:none}}
+.bsum{font-size:11.5px;color:var(--mu2);font-variant-numeric:tabular-nums;white-space:nowrap}.bsum em{font-style:normal;margin-left:5px;color:var(--mu)}.bsum i{font-style:normal;margin-left:6px}.bsum{display:flex;flex-wrap:wrap;column-gap:6px;max-width:100%}.bsum i{margin-left:0}.bsw{white-space:nowrap}
 .pk{flex:none;width:20px;height:20px;border-radius:4px;border:1.5px solid var(--hv);background:var(--w);padding:0;position:relative;cursor:pointer;justify-self:end}
 .pk:hover{border-color:var(--ac)}
 .pk.on{background:var(--ac);border-color:var(--ac)}
@@ -1279,9 +1281,9 @@ function demoState(){
       {id:'db1',name:'목요 고정 3인팟',color:'#4c6ef5',members:['파티원A','파티원B'],open:0,cross:false,memo:'디코 필요',
         sched:{t:'fix',wd:0,time:'20:00'},
         items:[{id:'di1',b:'세렌',c:'dc1',d:''},{id:'di2',b:'칼로스',c:'dc1',d:''},{id:'di3',b:'카링',c:'dc1',d:''}]},
-      {id:'db2',name:'금요 부캐 2인팟',color:'#e64980',members:['파티원C'],open:0,cross:false,memo:'',
+      {id:'db2',name:'금요 부캐 묶음팟',color:'#e64980',members:['파티원C','파티원A'],pids:['dpC','dpA'],open:0,cross:false,memo:'',
         sched:{t:'fix',wd:1,time:'21:30'},
-        items:[{id:'di4',b:'세렌',c:'dc2',d:''},{id:'di5',b:'칼로스',c:'dc2',d:''}]},
+        items:[{id:'di4',b:'스우',c:'dc1',d:''},{id:'di5',b:'데미안',c:'dc1',d:''},{id:'di8',b:'세렌',c:'dc2',d:'',ex:['dpA'],pc:{dpC:'파티원C부캐'}},{id:'di9',b:'칼로스',c:'dc2',d:'',ex:['dpA'],pc:{dpC:'파티원C부캐'}}]},
       {id:'db3',name:'주말 림보 3인',color:'#15aabf',members:['파티원A','파티원D'],open:0,cross:false,memo:'',
         sched:{t:'wk',date:d2,time:'16:00'},
         items:[{id:'di6',b:'림보',c:'dc1',d:''}]},
@@ -1289,7 +1291,12 @@ function demoState(){
         sched:{t:'mon',date:d3,time:'22:00'},
         items:[{id:'di7',b:'검은마법사',c:'dc1',d:''}]}
     ],
-    people:[],
+    people:[
+      {id:'dpA',nick:'파티원A',alts:['파티원A부캐'],ws:{},keep:true},
+      {id:'dpB',nick:'파티원B',alts:[],ws:{},keep:true},
+      {id:'dpC',nick:'파티원C',alts:['파티원C부캐'],ws:{},keep:true},
+      {id:'dpD',nick:'파티원D',alts:[],ws:{},keep:true}
+    ],
     ov:{w:{k:wk,m:{dc1:{'세렌':true,'칼로스':true,'진힐라':true,'듄켈':true,'더스크':true},dc2:{'진힐라':true,'듄켈':true}}},mo:{k:mk,m:{}}},
     cache:{dc1:{world:'스카니아',cls:'아델',level:288},dc2:{world:'스카니아',cls:'비숍',level:280}},
     imgs:{},hist:[],mhist:[],
@@ -1966,7 +1973,7 @@ function bundleCard(b,st,next,off=0,qe=false){
       <span class="bsp">${b.sched.t==='none'&&b.items.some(it=>oLive(it.o))?'':`<button class="bs ${b.sched.t} ${sLate?'late':''} ${sToday?'td':''} ${st.late?'late':''}" data-act="bed" data-id="${esc(b.id)}" data-f="sch">${!off&&wxLive(b)?wxChip(b):(b.sched.t==='fix'?'<i>매주</i>':b.sched.t==='wk'?'<i>조율</i>':b.sched.t==='mon'?'<i>매월</i>':'')+esc(b.sched.t==='none'?'미정':(!off&&b.sched.t==='fix'&&st.k==='later'&&st.at!=null?md(st.at)+' ':'')+schedTxt(b.sched,1,ws))}</button>`}<button class="bpen" data-act="bed" data-id="${esc(b.id)}" aria-label="파티 설정">${I.pen}</button></span></div>
     ${sLate?`<div class="bexp"><span>지난 일정</span><button class="lk" data-act="tonone" data-id="${esc(b.id)}">미정으로</button></div>`:''}${b.memo?`<div class="bmemo"><span class="lbl">메모</span>${esc(b.memo)}</div>`:''}
     <div class="brs ${S.compact==='g'?'cp cpg':S.compact?'cp cp1':''}">${rows||`<button class="btn sm ghost" data-act="bed" data-id="${esc(b.id)}" data-f="add">${I.plus}보스</button>`}</div>
-    ${qe?wkField(b):''}${its.length&&off?`<div class="bf"><span class="bsum"><span class="bsw">${cntTxt(0,its.length)}${weekly.length?`<em>${won(doneSum)}/${won(sum)}</em>`:''}</span>${mt}</span></div>`:''}${its.length&&!off?`<div class="bf"><span class="bsum"><span class="bsw">${cntTxt(st.n,st.t)}${weekly.length?`<em>${won(doneSum)}/${won(sum)}</em>`:''}</span>${mt}</span>${(()=>{const n=pendOfB(b.id).length;return n?`<button class="wzb pgo" data-act="pgo" data-id="${esc(b.id)}">분배 대기<em>${n}</em></button>`:'';})()}<span class="sp"></span><button class="btn sm ldb" data-act="ldrop" data-id="${esc(b.id)}">득템 기록</button><button class="btn sm ${allDone?'ghost':''}" data-act="ball" data-id="${esc(b.id)}">${allDone?'완료 취소':'모두 완료'}</button></div>`:''}
+    ${qe?wkField(b):''}${its.length&&off?`<div class="bf"><span class="bsum"><span class="bsw">${cntTxt(0,its.length)}${weekly.length?`<em>${won(doneSum)}/${won(sum)}</em>`:''}</span>${mt}</span></div>`:''}${its.length&&!off?(()=>{const n=pendOfB(b.id).length;return n?`<div class="bfp"><button class="wzb pgo" data-act="pgo" data-id="${esc(b.id)}">분배 대기<em>${n}</em></button></div>`:'';})():''}${its.length&&!off?`<div class="bf"><span class="bsum"><span class="bsw">${cntTxt(st.n,st.t)}${weekly.length?`<em>${won(doneSum)}/${won(sum)}</em>`:''}</span>${mt}</span><span class="sp"></span><button class="btn sm ldb" data-act="ldrop" data-id="${esc(b.id)}">득템 기록</button><button class="btn sm ${allDone?'ghost':''}" data-act="ball" data-id="${esc(b.id)}">${allDone?'완료 취소':'모두 완료'}</button></div>`:''}
   </div>`;
 }
 // thin week strip: bundle chips per day (cleared ones on the day they were cleared)
