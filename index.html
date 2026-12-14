@@ -1339,12 +1339,14 @@ function wnInit(){
   if(!has){if(w.m!==WN_ID||w.t!==WN_ID)wnSave({m:WN_ID,t:WN_ID});return;}
   if(w.m!==WN_ID&&!ui.modal)ui.modal='wn';
 }
-function wnDismissModal(){const w=wnLoad();w.m=WN_ID;w.t=WN_ID;wnSave(w);}
+function wnDismissModal(both){const w=wnLoad();const seenTip=w.t==='v50.42'||w.t===WN_ID;w.m=WN_ID;if(both||seenTip||wnIsMob()||!S.bundles.some(b=>b.items.length))w.t=WN_ID;wnSave(w);}
 function wnDismissTip(){const w=wnLoad();w.m=WN_ID;w.t=WN_ID;wnSave(w);}
 function wnTipOn(){if(ui.demo||!wnActive()||ui.modal||ui.page!=='main'||!!S.tbl||wnIsMob()||!S.bundles.some(b=>b.items.length))return false;const w=wnLoad();return w.m===WN_ID&&w.t!==WN_ID;}
 function wnTipHtml(bid){if(!wnTipOn()||!bid)return '';return `<div class="wntip wnc" role="status" data-stop="1"><b>파티 카드를 우클릭해 보세요</b>파티 일정 이미지를 바로 복사하거나 저장할 수 있어요.<div class="wna"><button type="button" class="wnx" data-act="wntipx">닫기</button><button type="button" class="wnb" data-act="wngo" data-id="${esc(bid)}">메뉴 열어보기</button></div></div>`;}
 function wnModal(head){return `<div class="mb" data-act="close"><div role="dialog" aria-modal="true" aria-label="새 기능 안내" class="md wnm" data-stop="1">${head('새 기능 안내')}<div class="bd">
   <div class="wni"><b>경매장 판매 완료 화면 불러오기</b><p><b>득템·분배 기록</b>이나 정산 창에서 경매장 판매 완료 화면을 캡처해(Alt + PrintScreen) <b>Ctrl+V</b>로 붙여넣으면 아이템·가격·날짜가 자동으로 채워져요.</p></div>
+  <div class="wni"><b>파티 카드 이미지 복사·저장</b><p>파티 카드를 <b>우클릭</b>하면 일정 이미지를 바로 복사하거나 저장할 수 있어요. 모바일은 파티 설정의 <b>⋯ 메뉴</b>에서 이용할 수 있어요.</p></div>
+  <div class="wni"><b>팔기 전 시세 입력으로 분배 수수료 절약</b><p>아이템이 여러 개일 때 팔기 전 정산 창에 시세를 먼저 입력해 보세요.<br>혼자 다 팔고 분배할 때보다 각자 나눠 팔아 수수료를 아낄 수 있는 조합이 있으면 알려드려요.</p></div>
 </div><div class="ft"><span>닫으면 다시 표시되지 않습니다</span><span class="sp"></span><button type="button" class="btn" data-act="wnhist">업데이트 내역</button><button type="button" class="btn pri" data-act="close">확인</button></div></div></div>`;}
 // v50.33: empty-screen 1-click demo mode (in-memory only, zero localStorage writes or network lookups)
 function demoState(){
