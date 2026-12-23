@@ -1504,19 +1504,30 @@ function csLoad(){try{const o=JSON.parse(localStorage.getItem(LSCS));return isOb
 function csSave(o){try{if(!o||!o.token)localStorage.removeItem(LSCS);else localStorage.setItem(LSCS,JSON.stringify(o));}catch(_){}}
 const cloudSynced=()=>!!csLoad().token;
 let _csTimer=null,_csBusy=false;
-const csHasData=o=>!!(o&&((o.chars&&o.chars.length)||(o.bundles&&o.bundles.length)||(o.loot&&o.loot.length)||(o.lset&&o.lset.length)||(o.people&&o.people.length)));
-const csStat=o=>`캐릭터 ${(o&&o.chars&&o.chars.length)||0} · 파티 ${(o&&o.bundles&&o.bundles.length)||0} · 득템 ${(o&&o.loot&&o.loot.length)||0}건`;
+const csLootCnt=o=>o&&o.loot&&Array.isArray(o.loot.ev)?o.loot.ev.filter(e=>e&&e.type==='drop').length:0;
+const csHasData=o=>!!(o&&((o.chars&&o.chars.length)||(o.bundles&&o.bundles.length)||csLootCnt(o)||(o.people&&o.people.length)));
+const csStat=o=>`캐릭터 ${(o&&o.chars&&o.chars.length)||0} · 파티 ${(o&&o.bundles&&o.bundles.length)||0} · 득템 ${csLootCnt(o)}건`;
+function csFp(o){
+  if(!o||typeof o!=='object')return '';
+  const n=normalize(JSON.parse(JSON.stringify(o)));
+  const chars=(n.chars||[]).map(c=>{const x={...c};delete x.img;return x;});
+  const people=(n.people||[]).map(p=>({id:p.id,nick:p.nick,alts:p.alts||[],...(p.keep?{keep:1}:{})}));
+  return JSON.stringify({chars,bundles:n.bundles,people,ov:n.ov,hist:n.hist,mhist:n.mhist,loot:n.loot,al:n.al,cfold:n.cfold,compact:n.compact,tbl:n.tbl,psort:n.psort,h12:n.h12,pcArr:n.pcArr,doneOpen:n.doneOpen});
+}
 function csApplyRemote(payload,rev,updatedAt,cs,withUndo){
+  clearTimeout(_csTimer);
   const snap=withUndo?JSON.stringify(S):null;
   if(snap)try{localStorage.setItem(LS.split('.')[0]+'.pre_sync_bak',snap);}catch(_){}
   const st=normalize(payload);noSave=1;S=st;noSave=0;try{localStorage.setItem(LS,JSON.stringify(S));}catch(_){}
-  csSave({...cs,rev:rev||1,lastAt:updatedAt||Date.now()});render();
+  csSave({...cs,rev:rev||1,lastAt:updatedAt||Date.now(),fp:csFp(S)});render();
   if(snap)undoToast('서버 기록을 불러왔습니다',snap);
 }
 function csPayload(){const o=JSON.parse(JSON.stringify(S));delete o.apiKey;delete o.key;return o;}
-function csSchedulePush(){if(ui.demo||noSave||!cloudSynced())return;clearTimeout(_csTimer);_csTimer=setTimeout(()=>{csPush(false);},3000);}
+function csSchedulePush(){if(ui.demo||noSave||!cloudSynced())return;const cs=csLoad();if(cs.rev>0&&cs.fp&&cs.fp===csFp(S))return;clearTimeout(_csTimer);_csTimer=setTimeout(()=>{csPush(false);},3000);}
 async function csPush(force=false,manual=false){
   const cs=csLoad();if(!cs.token||_csBusy||ui.demo||noSave)return;
+  const fpNow=csFp(S);
+  if(!force&&!manual&&cs.rev>0&&cs.fp&&cs.fp===fpNow)return;
   if(!force&&!csHasData(S)&&!(cs.rev>0))return;
   _csBusy=true;
   try{
@@ -1525,13 +1536,14 @@ async function csPush(force=false,manual=false){
     const j=await r.json().catch(()=>({}));
     if(r.status===409&&j.payload){
       if(!csHasData(j.payload)&&csHasData(S)){_csBusy=false;return await csPush(true,manual);}
+      if(csFp(j.payload)===fpNow){csSave({...cs,rev:j.rev||1,lastAt:j.updatedAt||Date.now(),fp:fpNow});return;}
       const takeServer=confirm(`다른 기기에서 먼저 변경된 기록이 있습니다.\n• 서버: ${csStat(j.payload)}\n• 이 브라우저: ${csStat(S)}\n\n[확인] 서버 기록 불러오기 / [취소] 이 브라우저 기록 유지`);
       if(takeServer)csApplyRemote(j.payload,j.rev,j.updatedAt,cs,true);
       else{_csBusy=false;return await csPush(true,manual);}
       return;
     }
     if(!r.ok){if(manual)toast('저장에 실패했습니다');return;}
-    csSave({...cs,rev:j.rev||1,lastAt:j.updatedAt||Date.now()});
+    csSave({...cs,rev:j.rev||1,lastAt:j.updatedAt||Date.now(),fp:fpNow});
     if(manual){render();toast('Google 계정에 저장했습니다',1);}
   }catch(_){if(manual)toast('서버에 연결할 수 없습니다');}
   finally{_csBusy=false;}
@@ -1544,7 +1556,7 @@ async function csPull(initial=false){
     if(r.status===401){csSave(null);render();toast('로그인이 만료되어 로그아웃되었습니다');return;}
     if(!r.ok){if(initial)toast('계정 기록을 불러오지 못했습니다');return;}
     const j=await r.json();
-    const localHas=csHasData(S),remoteHas=csHasData(j.payload);
+    const localHas=csHasData(S),remoteHas=csHasData(j.payload),localFp=csFp(S);
     // 1. Server is empty (first login, or earlier login on an empty device): upload real local data, never upload empty state
     if(!remoteHas){
       _csBusy=false;
@@ -1552,20 +1564,33 @@ async function csPull(initial=false){
       else if(initial){render();toast('Google 로그인되었습니다',1);}
       return;
     }
-    // 2. Already up-to-date on background pull
-    if(!initial&&j.rev<=(cs.rev||0))return;
+    // 2. Already up-to-date on background pull (seed fp if missing from older session)
+    if(!initial&&j.rev<=(cs.rev||0)){
+      if(!cs.fp&&csFp(j.payload)===localFp)csSave({...cs,fp:localFp});
+      return;
+    }
     // 3. Local is empty -> pull server data seamlessly
     if(!localHas){
       csApplyRemote(j.payload,j.rev,j.updatedAt,cs,false);
       if(initial)toast('저장된 기록을 불러왔습니다',1);
       return;
     }
-    // 4. Both server and local have real data -> show counts and let user choose (with local backup + undo)
-    if(!initial||j.rev>(cs.rev||0)){
-      const takeServer=confirm(`계정에 이미 저장된 기록이 있습니다.\n• 계정 저장분: ${csStat(j.payload)}\n• 이 브라우저: ${csStat(S)}\n\n[확인] 계정 기록 불러오기 / [취소] 이 브라우저 기록으로 덮어쓰기`);
-      if(takeServer){csApplyRemote(j.payload,j.rev,j.updatedAt,cs,true);}
-      else{_csBusy=false;await csPush(true,initial);}
+    // 4. Identical semantic content -> just sync rev & fp silently (never interrupt with confirm)
+    if(csFp(j.payload)===localFp){
+      csSave({...cs,rev:j.rev||1,lastAt:j.updatedAt||Date.now(),fp:localFp});
+      if(initial){render();toast('Google 로그인되었습니다',1);}
+      return;
     }
+    // 5. Background refresh with no unsaved local edits -> silently pull newer server state
+    if(!initial&&(!cs.fp||cs.fp===localFp)){
+      csApplyRemote(j.payload,j.rev,j.updatedAt,cs,false);
+      toast('최신 기록을 불러왔습니다',1);
+      return;
+    }
+    // 6. Genuine conflict (first login with differing data, or both devices edited offline) -> let user choose
+    const takeServer=confirm(`계정에 이미 저장된 기록이 있습니다.\n• 계정 저장분: ${csStat(j.payload)}\n• 이 브라우저: ${csStat(S)}\n\n[확인] 계정 기록 불러오기 / [취소] 이 브라우저 기록으로 덮어쓰기`);
+    if(takeServer){csApplyRemote(j.payload,j.rev,j.updatedAt,cs,true);}
+    else{_csBusy=false;await csPush(true,initial);}
   }catch(_){if(initial)toast('서버에 연결할 수 없습니다');}
   finally{_csBusy=false;}
 }
@@ -1672,7 +1697,7 @@ let account=[];
 // group members ride along on every party of that group
 function gmOf(p,gs,ms){const g=p.g&&gs.find(x=>x.id===p.g);return g?(g.members||[]).filter(id=>ms.some(m=>m.id===id)):[];}
 let noSave=LOADBAD?1:0;
-function save(){if(noSave){if(ui.demo){capMemo=null;lootMemo=null;if(S.people)syncPeople(S);}return;}capMemo=null;lootMemo=null;if(S.people)syncPeople(S);if(S.ov&&S.ov.w.k===weekKey()&&S.chars)S.wsum=weekSum();if(S.ov&&S.ov.mo.k===monthKey()&&S.chars)S.msum=monthSum();bkTouch();try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){toast('저장 실패: 브라우저 저장공간 부족');}csSchedulePush();}
+function save(quiet){if(noSave){if(ui.demo){capMemo=null;lootMemo=null;if(S.people)syncPeople(S);}return;}capMemo=null;lootMemo=null;if(S.people)syncPeople(S);if(S.ov&&S.ov.w.k===weekKey()&&S.chars)S.wsum=weekSum();if(S.ov&&S.ov.mo.k===monthKey()&&S.chars)S.msum=monthSum();bkTouch();try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){toast('저장 실패: 브라우저 저장공간 부족');}if(!quiet)csSchedulePush();}
 /* v41: 용병 (party schedule 'date') cleanup at the weekly reset: parties dated before this reset week are removed
    whatever was cleared (history lives in hist/wsum/ov, not in bundles); people only in those parties with no alts/keep go too
    (syncPeople rule). What was removed sits in *.mc until undone or the next reset; one toast with 되돌리기 */
@@ -1845,7 +1870,7 @@ async function runPQ(){if(pqBusy)return;pqBusy=true;
     try{const r=await wlook(n);rec={w:r.world||'',t:Date.now()};}
     catch(e){if(/한도|네트워크|점검|서버/.test(e.message)){pq.length=0;if(Date.now()-pqErrT>6e4){pqErrT=Date.now();toast('파티원 월드 조회 실패: '+e.message);}break;}rec={w:'',t:Date.now(),f:1};}
     for(const p of S.people)if(pChars(p).includes(n))p.ws[n]=rec;
-    save();render();if(pq.length)await new Promise(z=>setTimeout(z,300));}
+    save(true);render();if(pq.length)await new Promise(z=>setTimeout(z,300));}
   pqBusy=false;}
 const allPeople=()=>{const m=new Map();for(const b of S.bundles)for(const n of b.members)m.set(n,(m.get(n)||0)+b.items.length);return [...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));};
 const pfOn=()=>ui.pf.length>0;
@@ -1978,12 +2003,12 @@ function qePreview(el){const b=bById(el.dataset.id);if(!b)return;const it=el.dat
 let wBusy=false;
 // manual characters have no ocid; their world (for 월드 통합) comes from the Worker, at most once a day
 async function manualWorlds(){if(ui.demo)return;for(const c of S.chars){if(!c.manual||!c.name)continue;const cc=S.cache[c.id]=S.cache[c.id]||{};if(cc.world||Date.now()-(cc.wt||0)<864e5)continue;
-  cc.wt=Date.now();try{const r=await wlook(c.name);if(r.world)cc.world=r.world;if(!cc.img&&r.img)cc.img=r.img;save();render();}catch(e){save();if(/네트워크|서버|한도/.test(e.message))break;}}}
+  cc.wt=Date.now();try{const r=await wlook(c.name);if(r.world)cc.world=r.world;if(!cc.img&&r.img)cc.img=r.img;save(true);render();}catch(e){save(true);if(/네트워크|서버|한도/.test(e.message))break;}}}
 async function wrefresh(all){if(ui.demo||wBusy)return;wBusy=true;
   const now=Date.now(),todo=S.chars.filter(c=>{const cc=S.cache[c.id]||{};return c.name&&(all||!cc.img||now-(cc.t||0)>216e5||(!key&&now-(+cc.tt||0)>216e5));});
   if(all){ui.busy=true;render();}
-  for(const c of todo){try{const r=await wlook(c.name,!key);const cc=S.cache[c.id]=Object.assign(S.cache[c.id]||{},{img:r.img,level:r.level,cls:r.cls,world:r.world,t:r.t});if(r.title)cc.title=r.title;if(!key&&r.title!==undefined)cc.tt=Date.now();cc.gone=0;if(c.manual){c.cls=r.cls;c.level=r.level;}save();render();}
-    catch(e){if(/캐릭터를 찾을 수 없/.test(e.message)){(S.cache[c.id]=S.cache[c.id]||{}).gone=1;save();render();}if(/네트워크|서버|한도/.test(e.message)){if(all)toast(e.message);break;}}
+  for(const c of todo){try{const r=await wlook(c.name,!key);const cc=S.cache[c.id]=Object.assign(S.cache[c.id]||{},{img:r.img,level:r.level,cls:r.cls,world:r.world,t:r.t});if(r.title)cc.title=r.title;if(!key&&r.title!==undefined)cc.tt=Date.now();cc.gone=0;if(c.manual){c.cls=r.cls;c.level=r.level;}save(true);render();}
+    catch(e){if(/캐릭터를 찾을 수 없/.test(e.message)){(S.cache[c.id]=S.cache[c.id]||{}).gone=1;save(true);render();}if(/네트워크|서버|한도/.test(e.message)){if(all)toast(e.message);break;}}
     await new Promise(z=>setTimeout(z,200));}
   if(all)ui.busy=false;wBusy=false;render();lookupPeople(allLookupNames());}
 /* ---------- API ---------- */
@@ -5651,7 +5676,7 @@ function urlEntry(fromHash){
   }catch(_){}
 }
 window.addEventListener('hashchange',()=>urlEntry(true));
-wnInit();urlEntry(false);hInit();save();render();alertScan();mcToast();
+wnInit();urlEntry(false);hInit();save(true);render();alertScan();mcToast();
 if(cloudSynced()&&!ui.demo&&!LOADBAD)csPull(false);
 if(key&&S.chars.length)refresh().then(manualWorlds);else if(S.chars.length)wrefresh(false);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')alertScan();});
