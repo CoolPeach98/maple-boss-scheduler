@@ -2288,14 +2288,13 @@ function partyCardData(b,off=0){
   const myN=c=>c?(c.name||c.alias||c.cls||'나'):'';
   const szs=[...new Set(its.map(it=>iSize(b,it)))].sort((x,y)=>x-y);
   const multiSz=szs.length>1;
-  const szTxt=(multiSz?szs[0]+'~'+szs[szs.length-1]:(szs[0]||bSize(b)))+'인';
   let schPre='',schMain='';
   const wx=!off&&wxLive(b);
   if(wx){if(wx.t==='skip'){schPre='이번 주 쉼';schMain=`(원래 ${wxOrig(b)})`;}else{schPre='이번 주만';schMain=`${DAYS[wx.wd]}${wx.time?' '+fT(wx.time):''}`;}}
-  else if(b.sched.t==='fix'&&b.sched.wd!=null){schPre='매주';schMain=schedTxt(b.sched,1,ws);}
-  else if(b.sched.t==='wk'&&b.sched.date){schPre='조율';schMain=schedTxt(b.sched,1,ws);}
+  else if(b.sched.t==='fix'&&b.sched.wd!=null){schMain=schedTxt(b.sched,1,ws);}
+  else if(b.sched.t==='wk'&&wkLive(b.sched)){schMain=schedTxt(b.sched,1,ws);}
   else if(b.sched.t==='date'&&b.sched.date){schMain=schedTxt(b.sched,1,ws);}
-  else if(b.sched.t==='mon'&&b.sched.date){schPre='매월';schMain=schedTxt(b.sched,1,ws);}
+  else if(b.sched.t==='mon'&&b.sched.date){schMain=schedTxt(b.sched,1,ws);}
   const sched=[schPre,schMain].filter(Boolean).join(' ');
   const ownOf=o=>{if(!o)return '';if(o.t==='fix'&&o.wd!=null)return schedTxt(o,1,ws);if((o.t==='date'||o.t==='wk'||o.t==='mon')&&o.date)return schedTxt(o,1,ws);return '';};
   const groups=[],rows=[];
@@ -2316,7 +2315,7 @@ function partyCardData(b,off=0){
   const allRoster=uniform?groups[0].roster:[...new Set([...its.map(it=>myN(charById(it.c))),...b.members].filter(Boolean))];
   const title=b.name?b.name:(uniform?rosterLine(groups[0].roster,groups[0].op):(allRoster.length?rosterLine(allRoster,b.open||0):'보스 파티'));
   const sub=b.name&&uniform?rosterLine(groups[0].roster,groups[0].op):'';
-  return {id:b.id,title,sub,szTxt,multiSz,cross:isX(b),schPre,schMain,sched,memo:(b.memo||'').trim(),rows,groups,uniform};
+  return {id:b.id,title,sub,multiSz,cross:isX(b),schPre,schMain,sched,memo:(b.memo||'').trim(),rows,groups,uniform};
 }
 const _imgCache=new Map();
 function loadImgData(src){if(!src)return Promise.resolve(null);if(_imgCache.has(src))return _imgCache.get(src);
@@ -2337,16 +2336,17 @@ async function partyCardCanvas(b,off=0,grouped=(S.compact==='g')){
       else{out.push(cur.trim());cur=part.trimStart();
         while(mctx.measureText(cur).width>maxW&&cur.length>1){let k=cur.length-1;while(k>1&&mctx.measureText(cur.slice(0,k)).width>maxW)k--;out.push(cur.slice(0,k));cur=cur.slice(k);}}}
     if(cur.trim())out.push(cur.trim());return out;};
-  const fTtl=`700 14px ${FF}`,fSub=`500 12.5px ${FF}`,fSz=`500 12px ${FF}`,fXw=`700 11px ${FF}`;
+  const fTtl=`700 14px ${FF}`,fSub=`500 12.5px ${FF}`,fXw=`700 11px ${FF}`;
   const fSchP=`600 11.5px ${FF}`,fSchM=`700 14px ${FF}`;
   const fMemo=`400 12px ${FF}`,fBoss=`600 13px ${FF}`,fDiff=`500 11.5px ${FF}`,fOwn=`700 10.5px ${FF}`;
   const fMc=`600 12px ${FF}`,fOth=`500 11px ${FF}`,fGrp=`500 11.5px ${FF}`;
   const schW=(d.schPre?tw(d.schPre,fSchP)+(d.schMain?5:0):0)+(d.schMain?tw(d.schMain,fSchM):0);
-  const szW=tw(d.szTxt,fSz),xwW=d.cross?tw('월드 통합',fXw)+6:0;
+  const xwW=d.cross?tw('월드 통합',fXw):0;
   const line1Avail=schW?CW-schW-14:CW;
   const titleW=tw(d.title,fTtl);
-  const headerInline=titleW+7+szW+xwW<=line1Avail;
-  const ttlLines=headerInline?[d.title]:wrap(d.title,fTtl,line1Avail);
+  const xwInline=d.cross&&titleW+7+xwW<=line1Avail;
+  const xwBelow=d.cross&&!xwInline;
+  const ttlLines=xwInline?[d.title]:wrap(d.title,fTtl,line1Avail);
   const subLines=d.sub?wrap(d.sub,fSub,CW):[];
   const memoLines=d.memo?wrap('메모  '+d.memo,fMemo,CW):[];
   const drawIcon=(ctx,ix,iy,sz,bn,df)=>{
@@ -2398,7 +2398,7 @@ async function partyCardCanvas(b,off=0,grouped=(S.compact==='g')){
   }
   const PT=12,PB=8;
   let y=PT+ttlLines.length*19;
-  if(!headerInline)y+=17;
+  if(xwBelow)y+=17;
   if(subLines.length)y+=3+subLines.length*17;
   if(memoLines.length)y+=5+memoLines.length*16;
   y+=8;
@@ -2413,11 +2413,7 @@ async function partyCardCanvas(b,off=0,grouped=(S.compact==='g')){
   let cy=PT+9.5;
   ctx.font=fTtl;ctx.fillStyle=C.tx;
   ttlLines.forEach((ln,i)=>ctx.fillText(ln,PX,cy+i*19));
-  if(headerInline){
-    let mx=PX+titleW+7;
-    ctx.font=fSz;ctx.fillStyle=C.mu2;ctx.fillText(d.szTxt,mx,cy+0.5);
-    if(d.cross){mx+=szW+6;ctx.font=fXw;ctx.fillStyle=C.xw;ctx.fillText('월드 통합',mx,cy+0.5);}
-  }
+  if(xwInline){ctx.font=fXw;ctx.fillStyle=C.xw;ctx.fillText('월드 통합',PX+titleW+7,cy+0.5);}
   if(schW){
     let rx=W-PX;ctx.textAlign='right';
     if(d.schMain){ctx.font=fSchM;ctx.fillStyle=C.tx;ctx.fillText(d.schMain,rx,cy);rx-=tw(d.schMain,fSchM)+5;}
@@ -2425,11 +2421,7 @@ async function partyCardCanvas(b,off=0,grouped=(S.compact==='g')){
     ctx.textAlign='left';
   }
   cy=PT+ttlLines.length*19;
-  if(!headerInline){
-    let mx=PX;ctx.font=fSz;ctx.fillStyle=C.mu2;ctx.fillText(d.szTxt,mx,cy+8);
-    if(d.cross){mx+=szW+6;ctx.font=fXw;ctx.fillStyle=C.xw;ctx.fillText('월드 통합',mx,cy+8);}
-    cy+=17;
-  }
+  if(xwBelow){ctx.font=fXw;ctx.fillStyle=C.xw;ctx.fillText('월드 통합',PX,cy+8);cy+=17;}
   if(subLines.length){cy+=3;ctx.font=fSub;ctx.fillStyle=C.mu;subLines.forEach((ln,i)=>ctx.fillText(ln,PX,cy+8.5+i*17));cy+=subLines.length*17;}
   if(memoLines.length){
     cy+=5;
