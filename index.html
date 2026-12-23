@@ -1503,7 +1503,7 @@ const LSCS=LS.split('.')[0]+'.csync',LSPL=LS.split('.')[0]+'.polls';
 function csLoad(){try{const o=JSON.parse(localStorage.getItem(LSCS));return isObj(o)&&o.token?o:{};}catch(_){return {};}}
 function csSave(o){try{if(!o||!o.token)localStorage.removeItem(LSCS);else localStorage.setItem(LSCS,JSON.stringify(o));}catch(_){}}
 const cloudSynced=()=>!!csLoad().token;
-let _csTimer=null,_csBusy=false;
+let _csTimer=null,_csBusy=false,_csPending=false,_csPullAt=0;
 const csLootCnt=o=>o&&o.loot&&Array.isArray(o.loot.ev)?o.loot.ev.filter(e=>e&&e.type==='drop').length:0;
 const csHasData=o=>!!(o&&((o.chars&&o.chars.length)||(o.bundles&&o.bundles.length)||csLootCnt(o)||(o.people&&o.people.length)));
 const csStat=o=>`캐릭터 ${(o&&o.chars&&o.chars.length)||0} · 파티 ${(o&&o.bundles&&o.bundles.length)||0} · 득템 ${csLootCnt(o)}건`;
@@ -1512,10 +1512,12 @@ function csFp(o){
   const n=normalize(JSON.parse(JSON.stringify(o)));
   const chars=(n.chars||[]).map(c=>{const x={...c};delete x.img;return x;});
   const people=(n.people||[]).map(p=>({id:p.id,nick:p.nick,alts:p.alts||[],...(p.keep?{keep:1}:{})}));
-  return JSON.stringify({chars,bundles:n.bundles,people,ov:n.ov,hist:n.hist,mhist:n.mhist,loot:n.loot,al:n.al,cfold:n.cfold,compact:n.compact,tbl:n.tbl,psort:n.psort,h12:n.h12,pcArr:n.pcArr,doneOpen:n.doneOpen});
+  const csched={};
+  for(const c of (n.chars||[])){const cc=(n.cache||{})[c.id];if(cc&&(cc.sched||cc.regW))csched[c.id]={regW:cc.regW||null,sched:cc.sched||null,wk:cc.wk||'',mk:cc.mk||''};}
+  return JSON.stringify({chars,bundles:n.bundles,people,ov:n.ov,hist:n.hist,mhist:n.mhist,loot:n.loot,al:n.al,cfold:n.cfold,compact:n.compact,tbl:n.tbl,psort:n.psort,h12:n.h12,pcArr:n.pcArr,doneOpen:n.doneOpen,csched});
 }
 function csApplyRemote(payload,rev,updatedAt,cs,withUndo){
-  clearTimeout(_csTimer);
+  clearTimeout(_csTimer);_csPending=false;
   const snap=withUndo?JSON.stringify(S):null;
   if(snap)try{localStorage.setItem(LS.split('.')[0]+'.pre_sync_bak',snap);}catch(_){}
   const st=normalize(payload);noSave=1;S=st;noSave=0;try{localStorage.setItem(LS,JSON.stringify(S));}catch(_){}
@@ -1523,34 +1525,39 @@ function csApplyRemote(payload,rev,updatedAt,cs,withUndo){
   if(snap)undoToast('서버 기록을 불러왔습니다',snap);
 }
 function csPayload(){const o=JSON.parse(JSON.stringify(S));delete o.apiKey;delete o.key;return o;}
-function csSchedulePush(){if(ui.demo||noSave||!cloudSynced())return;const cs=csLoad();if(cs.rev>0&&cs.fp&&cs.fp===csFp(S))return;clearTimeout(_csTimer);_csTimer=setTimeout(()=>{csPush(false);},3000);}
-async function csPush(force=false,manual=false){
+function csSchedulePush(){if(ui.demo||noSave||!cloudSynced())return;const cs=csLoad();if(cs.rev>0&&cs.fp&&cs.fp===csFp(S)){clearTimeout(_csTimer);_csPending=false;return;}clearTimeout(_csTimer);_csPending=true;_csTimer=setTimeout(()=>{_csPending=false;csPush(false);},1200);}
+function csFlush(){if(!_csPending||ui.demo||noSave||!cloudSynced())return;clearTimeout(_csTimer);_csPending=false;csPush(false,false,true);}
+async function csPush(force=false,manual=false,bg=false){
   const cs=csLoad();if(!cs.token||_csBusy||ui.demo||noSave)return;
   const fpNow=csFp(S);
   if(!force&&!manual&&cs.rev>0&&cs.fp&&cs.fp===fpNow)return;
   if(!force&&!csHasData(S)&&!(cs.rev>0))return;
-  _csBusy=true;
+  _csBusy=true;_csPending=false;
   try{
-    const r=await fetch(WORKER+'/sync',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cs.token},body:JSON.stringify({baseRev:cs.rev||0,force,payload:csPayload()})});
+    const body=JSON.stringify({baseRev:cs.rev||0,force,payload:csPayload()});
+    const opt={method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cs.token},body};
+    if(bg&&body.length<60000)opt.keepalive=true;
+    const r=await fetch(WORKER+'/sync',opt);
     if(r.status===401){csSave(null);render();toast('로그인이 만료되어 로그아웃되었습니다');return;}
     const j=await r.json().catch(()=>({}));
     if(r.status===409&&j.payload){
       if(!csHasData(j.payload)&&csHasData(S)){_csBusy=false;return await csPush(true,manual);}
-      if(csFp(j.payload)===fpNow){csSave({...cs,rev:j.rev||1,lastAt:j.updatedAt||Date.now(),fp:fpNow});return;}
+      if(csFp(j.payload)===fpNow){csSave({...cs,rev:j.rev||1,lastAt:j.updatedAt||Date.now(),fp:fpNow});_csPullAt=Date.now();return;}
+      if(bg)return;
       const takeServer=confirm(`다른 기기에서 먼저 변경된 기록이 있습니다.\n• 서버: ${csStat(j.payload)}\n• 이 브라우저: ${csStat(S)}\n\n[확인] 서버 기록 불러오기 / [취소] 이 브라우저 기록 유지`);
       if(takeServer)csApplyRemote(j.payload,j.rev,j.updatedAt,cs,true);
       else{_csBusy=false;return await csPush(true,manual);}
       return;
     }
     if(!r.ok){if(manual)toast('저장에 실패했습니다');return;}
-    csSave({...cs,rev:j.rev||1,lastAt:j.updatedAt||Date.now(),fp:fpNow});
+    csSave({...cs,rev:j.rev||1,lastAt:j.updatedAt||Date.now(),fp:fpNow});_csPullAt=Date.now();
     if(manual){render();toast('Google 계정에 저장했습니다',1);}
   }catch(_){if(manual)toast('서버에 연결할 수 없습니다');}
   finally{_csBusy=false;}
 }
 async function csPull(initial=false){
   const cs=csLoad();if(!cs.token||_csBusy||ui.demo)return;
-  _csBusy=true;
+  _csBusy=true;_csPullAt=Date.now();
   try{
     const r=await fetch(WORKER+'/sync',{headers:{'Authorization':'Bearer '+cs.token}});
     if(r.status===401){csSave(null);render();toast('로그인이 만료되어 로그아웃되었습니다');return;}
@@ -1564,9 +1571,15 @@ async function csPull(initial=false){
       else if(initial){render();toast('Google 로그인되었습니다',1);}
       return;
     }
-    // 2. Already up-to-date on background pull (seed fp if missing from older session)
+    // 2. Same or older rev on background pull
     if(!initial&&j.rev<=(cs.rev||0)){
-      if(!cs.fp&&csFp(j.payload)===localFp)csSave({...cs,fp:localFp});
+      const remFp=csFp(j.payload);
+      if(remFp===localFp){if(!cs.fp)csSave({...cs,fp:localFp});return;}
+      // Local has stranded edits (e.g. tab closed/reloaded before debounce finished) -> upload now
+      if(cs.fp&&cs.fp!==localFp){_csBusy=false;await csPush(false,false);return;}
+      // Local has no unsaved edits (or legacy session without fp) yet differs from server -> sync from server
+      csApplyRemote(j.payload,j.rev,j.updatedAt,cs,false);
+      toast('최신 기록을 불러왔습니다',1);
       return;
     }
     // 3. Local is empty -> pull server data seamlessly
@@ -5673,6 +5686,8 @@ if(cloudSynced()&&!ui.demo&&!LOADBAD)csPull(false);
 if(key&&S.chars.length)refresh().then(manualWorlds);else if(S.chars.length)wrefresh(false);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')alertScan();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&key&&S.chars.length&&!ui.busy&&(!S.fetchedAt||Date.now()-Date.parse(S.fetchedAt)>15*6e4))refresh(true);});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')csFlush();else if(document.visibilityState==='visible'&&cloudSynced()&&!ui.demo&&!LOADBAD&&Date.now()-_csPullAt>15e3)csPull(false);});
+window.addEventListener('pagehide',csFlush);
 </script>
 </body>
 </html>
