@@ -5193,7 +5193,7 @@ function renderCore(){ovlC=null;
       ${(()=>{const r=ws+7*D-kst().getTime(),u=r<6*H?'u2':r<D?'u1':'';return `<span class="wk wr ${u}">리셋까지 <b>${r<6e4?'곧':dur(r)}</b></span>`;})()}
       <div class="tools">
       ${ui.err?`<span class="err">${esc(ui.err)}</span>`:''}
-      ${key?`<button class="btn pri" data-act="refresh" ${ui.busy?'disabled':''} aria-label="새로고침">${ui.busy?'<span class="spin"></span>':I.ref} 새로고침</button>`:''}
+      ${key?`<button class="btn pri" data-act="refresh" ${ui.busy?'disabled':''} aria-label="새로고침">${ui.busy?'<span class="spin"></span>':I.ref} 새로고침</button>`:(S.chars.some(c=>!c.manual)?`<button class="btn sm" data-act="set" data-f="key">API 키 입력</button>`:'')}
       ${(()=>{const cs=csLoad(),gi='<svg class="gico" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.71H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.71A5.41 5.41 0 0 1 3.69 9c0-.59.1-1.17.28-1.71V4.96H.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.04l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>',ui2='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>';return cs.token?`<span class="cspopw"><button class="btn ico csacc" data-act="cspop" aria-label="계정" aria-expanded="${ui.accPop?'true':'false'}" title="Google 계정">${ui2}</button>${ui.accPop?`<div class="cspop" role="menu"><div class="csem">${esc(cs.email||'Google 계정')}<small>Google 계정 연결됨</small></div><button type="button" role="menuitem" data-act="set">설정 열기</button><button type="button" role="menuitem" class="dng" data-act="csout">로그아웃</button></div>`:''}</span>`:`<button class="btn sm csbtn" data-act="cslogin">${gi}<span><span class="gtxt">Google </span>로그인</span></button>`;})()}
       <button class="btn ico" data-act="set" aria-label="설정">${I.gear}</button></div>
     </header><div class="wrap">
@@ -5435,7 +5435,7 @@ document.addEventListener('click',e=>{
   if(lootClick(a,t))return;
   switch(a){
     case 'refresh':refresh();break;
-    case 'set':ui.accPop=false;ui.modal='set';render();break;
+    case 'set':ui.accPop=false;ui.modal='set';render();if(t.dataset.f==='key')setTimeout(()=>{const i=document.getElementById('k');i&&i.focus();});break;
     case 'close':if(t.dataset.force||askClose())closeModal();break;
     case 'demo':demoStart();break;
     case 'demoexit':demoExit();break;
