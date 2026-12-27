@@ -1467,19 +1467,22 @@ function demoState(){
         monthly:{d:'H',n:3}},
       {id:'dc2',alias:'',name:'예시부캐',cls:'비숍',level:280,world:'스카니아',manual:true,custom:true,
         sel:{'세렌':{d:'N',n:2},'칼로스':{d:'Z',n:2},'진힐라':{d:'H',n:1},'듄켈':{d:'H',n:1},'더스크':{d:'C',n:1},'루시드':{d:'H',n:1},'윌':{d:'H',n:1},'스우':{d:'H',n:1},'데미안':{d:'H',n:1}},
-        monthly:null}
+        monthly:null},
+      {id:'dc3',alias:'',name:'챌섭캐릭',cls:'렌',level:282,world:'챌린저스',manual:true,custom:true,
+        sel:{'세렌':{d:'H',n:1},'칼로스':{d:'N',n:1},'진힐라':{d:'H',n:1},'듄켈':{d:'H',n:1},'더스크':{d:'C',n:1},'루시드':{d:'H',n:1},'윌':{d:'H',n:1},'가엔슬':{d:'C',n:1},'스우':{d:'H',n:1},'데미안':{d:'H',n:1}},
+        monthly:{d:'H',n:1},season:{d:'H',n:1}}
     ],
     bundles:[
-      {id:'db1',name:'목요 고정 3인팟',color:'#4c6ef5',members:['파티원A','파티원B'],open:0,cross:false,memo:'디코 필요',
+      {id:'db1',name:'익세 카칼 하카',color:'#4c6ef5',members:['파티원A','파티원B'],open:0,cross:false,memo:'디코 필요',
         sched:{t:'fix',wd:0,time:'20:00'},
         items:[{id:'di1',b:'세렌',c:'dc1',d:''},{id:'di2',b:'칼로스',c:'dc1',d:''},{id:'di3',b:'카링',c:'dc1',d:''}]},
-      {id:'db2',name:'금요 부캐 묶음팟',color:'#e64980',members:['파티원C','파티원A'],pids:['dpC','dpA'],open:0,cross:false,memo:'',
+      {id:'db2',name:'스데·세칼 부캐',color:'#e64980',members:['파티원C','파티원A'],pids:['dpC','dpA'],open:0,cross:false,memo:'',
         sched:{t:'fix',wd:1,time:'21:30'},
         items:[{id:'di4',b:'스우',c:'dc1',d:''},{id:'di5',b:'데미안',c:'dc1',d:''},{id:'di8',b:'세렌',c:'dc2',d:'',ex:['dpA'],pc:{dpC:'파티원C부캐'}},{id:'di9',b:'칼로스',c:'dc2',d:'',ex:['dpA'],pc:{dpC:'파티원C부캐'}}]},
-      {id:'db3',name:'주말 림보 3인',color:'#15aabf',members:['파티원A','파티원D'],open:0,cross:false,memo:'',
+      {id:'db3',name:'하림 3인',color:'#15aabf',members:['파티원A','파티원D'],open:0,cross:false,memo:'',
         sched:{t:'wk',date:d2,time:'16:00'},
         items:[{id:'di6',b:'림보',c:'dc1',d:''}]},
-      {id:'db4',name:'월간 검마팟',color:'#fab005',members:['파티원B','파티원C'],open:0,cross:false,memo:'',
+      {id:'db4',name:'검마',color:'#fab005',members:['파티원B','파티원C'],open:0,cross:false,memo:'',
         sched:{t:'mon',date:d3,time:'22:00'},
         items:[{id:'di7',b:'검은마법사',c:'dc1',d:''}]}
     ],
@@ -1489,11 +1492,11 @@ function demoState(){
       {id:'dpC',nick:'파티원C',alts:['파티원C부캐'],ws:{},keep:true},
       {id:'dpD',nick:'파티원D',alts:[],ws:{},keep:true}
     ],
-    ov:{w:{k:wk,m:{dc1:{'세렌':true,'칼로스':true,'진힐라':true,'듄켈':true,'더스크':true},dc2:{'진힐라':true,'듄켈':true}}},mo:{k:mk,m:{}}},
-    cache:{dc1:{world:'스카니아',cls:'아델',level:288},dc2:{world:'스카니아',cls:'비숍',level:280}},
+    ov:{w:{k:wk,m:{dc1:{'세렌':true,'칼로스':true,'진힐라':true,'듄켈':true,'더스크':true},dc2:{'진힐라':true,'듄켈':true},dc3:{'진힐라':true,'듄켈':true,'루시드':true}}},mo:{k:mk,m:{}}},
+    cache:{dc1:{world:'스카니아',cls:'아델',level:288},dc2:{world:'스카니아',cls:'비숍',level:280},dc3:{world:'챌린저스',cls:'렌',level:282}},
     imgs:{},hist:[],mhist:[],
     loot:{v:1,ev:[
-      {id:'de1',t:now-2*H,type:'drop',d:{item:'mitra',name:'미트라의 분노 선택 상자',qty:1,boss:'세렌',diff:'E',day:d0,wk,holder:ME,split:true,who:[ME,'파티원A','파티원B'],snap:{bid:'db1',name:'목요 고정 3인팟',members:['파티원A','파티원B'],color:'#4c6ef5',merc:false}}},
+      {id:'de1',t:now-2*H,type:'drop',d:{item:'mitra',name:'미트라의 분노 선택 상자',qty:1,boss:'세렌',diff:'E',day:d0,wk,holder:ME,split:true,who:[ME,'파티원A','파티원B'],snap:{bid:'db1',name:'익세 카칼 하카',members:['파티원A','파티원B'],color:'#4c6ef5',merc:false}}},
       {id:'de2',t:now-H,type:'settle',of:['de1'],q:{de1:1},mode:'sale',amt:1200000000,sf:3,pk:'am3',pf:3,holder:ME,who:[ME,'파티원A','파티원B'],ratio:null},
       {id:'de3',t:now-30*6e4,type:'pay',of:'de2',to:'파티원A',on:true},
       {id:'de4',t:now-20*6e4,type:'drop',d:{item:'stone_l',name:'생명의 연마석',qty:1,boss:'칼로스',diff:'C',day:d0,wk,holder:ME,cid:'dc1',split:false,who:[ME],snap:{name:'',members:[],merc:false}}}
