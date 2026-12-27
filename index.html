@@ -1454,8 +1454,7 @@ function wnTipOn(){if(ui.demo||!wnActive()||ui.modal||ui.page!=='main'||!!S.tbl|
 function wnTipHtml(bid){if(!wnTipOn()||!bid)return '';return `<div class="wntip wnc" role="status" data-stop="1"><b>파티 카드를 우클릭해 보세요</b>파티 일정 이미지를 바로 복사하거나 저장할 수 있어요.<div class="wna"><button type="button" class="wnx" data-act="wntipx">닫기</button><button type="button" class="wnb" data-act="wngo" data-id="${esc(bid)}">메뉴 열어보기</button></div></div>`;}
 function wnModal(head){return `<div class="mb" data-act="close"><div role="dialog" aria-modal="true" aria-label="새 기능 안내" class="md wnm" data-stop="1">${head('새 기능 안내')}<div class="bd">
   <div class="wni"><b>챌린저스 캐릭터 · 시즌 보스(힐데) 추가</b><p><b>챌린저스 월드</b> 캐릭터를 추가하면 월드별로 나뉘어 관리되고, 캐릭터 보스 설정에서 <b>시즌 보스(힐데)</b>를 주간 12회·결정 90개 제한과 별도로 추가할 수 있어요. 힐데 1인 개인 득템과 <b>솔 에르다 조각</b> 개수도 기록할 수 있습니다.</p></div>
-  <div class="wni"><b>득템 목록 내 수익 표시 · 기간별 집계</b><p>득템·분배 목록에서 <b>판매가</b>와 분배 후 <b>내 수익</b>이 나란히 표시되고, 상단 요약도 <b>이번 주 / 전체 / 정산 남음</b> 탭에 맞춰 집계돼요.</p></div>
-  <div class="wni"><b>90결정 컷라인 · 정산 영수증 이미지</b><p>월드당 90결정을 넘으면 수익 제외 보스가 표시되고, 정산 결과와 분배 계산기 결과를 <b>영수증 이미지</b>로 바로 복사·저장할 수 있어요.</p></div>
+  <div class="wni"><b>정산 영수증 이미지</b><p>정산 상세, 묶음 정산, 분배 계산기에서 결과를 <b>영수증 이미지</b>로 바로 복사하거나 PNG로 저장할 수 있어요.</p></div>
 </div><div class="ft"><span>닫으면 다시 표시되지 않습니다</span><span class="sp"></span><button type="button" class="btn" data-act="wnhist">업데이트 내역</button><button type="button" class="btn pri" data-act="close">확인</button></div></div></div>`;}
 // v50.33: empty-screen 1-click demo mode (in-memory only, zero localStorage writes or network lookups)
 function demoState(){
