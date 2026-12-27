@@ -1152,8 +1152,11 @@ select.in{appearance:none;-webkit-appearance:none;padding:0 18px 0 6px;backgroun
 .sep.sea{background:color-mix(in srgb,var(--xw) 42%,transparent)}
 .tile.sea:not(.clr){box-shadow:0 0 0 1.5px var(--xw)}
 .tile.sea:not(.clr):hover{box-shadow:0 0 0 1.5px var(--xw),0 0 0 3.5px color-mix(in srgb,var(--xw) 32%,transparent)}
-.sea-cnt{font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:3px;background:color-mix(in srgb,var(--xw) 12%,transparent);color:var(--xw);border:1px solid color-mix(in srgb,var(--xw) 34%,transparent);white-space:nowrap}
-.sea-cnt.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);border-color:transparent}
+.sea-bw{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.sea-bar{width:28px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--xw) 22%,transparent);overflow:hidden;flex:none}
+.sea-bar i{display:block;height:100%;background:var(--xw);border-radius:2px;transition:width .25s ease}
+.sea-bsep{width:1px;height:8px;background:var(--line2);flex:none}
+.sea-cnt{font-size:12px;font-weight:600;color:var(--mu);white-space:nowrap}
 .cbm .blh.sea{display:flex;align-items:center;gap:6px;padding-top:4px;color:var(--xw)}
 .cbm .blh.sea small{font-weight:500;color:var(--mu2);font-size:11px}
 .br .solo1{font-size:11px;font-weight:600;color:var(--mu2);padding:2px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
@@ -5264,7 +5267,7 @@ function renderCore(){ovlC=null;
       ${cLen>1?`<span class="cmo">${ci>0?`<button data-act="cmv" data-c="${esc(c.id)}" data-d="-1" aria-label="${esc(nick(c))} 앞으로">${I.l}</button>`:''}${ci<cLen-1?`<button data-act="cmv" data-c="${esc(c.id)}" data-d="1" aria-label="${esc(nick(c))} 뒤로">${I.r}</button>`:''}</span>`:''}${avDiv(im)}
       <div class="cb"><div class="ci"><div class="cn"><span class="al ${c.name?'':'nn'}">${esc(nick(c))}</span>${c.name?'':`<button class="btn sm nnb" data-act="bset" data-c="${esc(c.id)}" data-f="name">닉네임 입력</button>`}${c.manual?'<span class="tg3">API 미연결</span>':''}<span class="lv">${esc(job(c))}</span></div>${(()=>{const t=titleOf(c);return t?`<div class="ttl" title="${esc(t.until)}"><span>${esc(t.n)}</span> · ${t.left}${t.p?` · 프리셋 ${t.p}`:''}</div>`:'';})()}${cc.gone?`<div class="gone">게임에서 찾을 수 없음${c.manual?`<input class="in gnf" data-gn="${esc(c.id)}" maxlength="12" aria-label="새 닉네임"><button class="btn sm" data-act="gren" data-c="${esc(c.id)}">조회</button>`:''}<button class="btn sm dng" data-act="cgone" data-c="${esc(c.id)}">삭제</button></div>`:''}
         ${!sl.length&&!mon&&!sea?'':(()=>{const r=revenue(c);return `<div class="rev"><b>${won(r.wkC)}</b><span>/ ${won(r.wk)}</span>${r.mo?`<em>월간 ${r.moC?'<b>'+won(r.moC)+'</b>':won(r.mo)}</em>`:''}</div>`;})()}
-        ${!sl.length&&!mon&&!sea?'':`<div class="cnt"><div class="bar"><i style="width:${cnt/12*100}%"></i></div><b>${cnt}<span>/12</span></b>${sea?`<span class="sea-cnt${seaClr?' ok':''}">${seaClr?'시즌 ✓':'+ 시즌'}</span>`:''}${wkDone?'<span class="rem z">완료</span>':''}</div>`}</div>
+        ${!sl.length&&!mon&&!sea?'':`<div class="cnt">${sea?`<div class="sea-bw"><div class="sea-bar${seaClr?' ok':''}" title="${esc(SEASON_BOSS.id)} ${seaClr?'완료':'미완료'}"><i style="width:${seaClr?100:0}%"></i></div><span class="sea-bsep" aria-hidden="true"></span><div class="bar"><i style="width:${cnt/12*100}%"></i></div></div>`:`<div class="bar"><i style="width:${cnt/12*100}%"></i></div>`}<b>${cnt}<span>/12</span></b>${wkDone?'<span class="rem z">완료</span>':''}</div>`}</div>
       <div class="slots${sea?' has-sea':''}">${!sl.length&&!mon&&!sea?`<button class="btn sm bsel" data-act="bset" data-c="${esc(c.id)}">보스 선택</button>`:ts}</div></div></div>`;
   }
   const empty=!S.chars.length;
@@ -5328,7 +5331,7 @@ function bossModal(){
   const cSea=seasonSlot(c),curWk=slots(c).reduce((a,s)=>a+share(s.b,s.d,shareSize(c,s.b,s.n)),0)+(cSea?share(cSea.b,cSea.d,1):0),diffWk=dwk-curWk;
   const diffT=diffWk?`<small class="bmd ${diffWk>0?'up':'dn'}">${diffWk>0?'+':'−'}${won(Math.abs(diffWk))}</small>`:'';
   return `<div class="mb" data-act="close"><div role="dialog" aria-modal="true" aria-label="${esc(nick(c))} 보스 설정" class="md wide cbm" data-stop="1">
-    <div class="ph"><h2 class="mh">${esc(nick(c))}</h2><span class="ctr ${full?'full':''}">${n}/12</span>${isCh&&dr.season?'<span class="sea-cnt">+ 시즌</span>':''}<span class="mt">${won(dwk)}${diffT}${dmo?`<i>월간 ${won(dmo)}</i>`:''}</span><span class="sp"></span><button class="btn sm ghost" data-act="close" aria-label="닫기">${I.x}</button></div>
+    <div class="ph"><h2 class="mh">${esc(nick(c))}</h2><span class="ctr ${full?'full':''}">${n}/12</span>${isCh&&dr.season?`<span class="sea-cnt">· ${esc(SEASON_BOSS.id)}</span>`:''}<span class="mt">${won(dwk)}${diffT}${dmo?`<i>월간 ${won(dmo)}</i>`:''}</span><span class="sp"></span><button class="btn sm ghost" data-act="close" aria-label="닫기">${I.x}</button></div>
     <div class="bd">
       <div class="row">${c.manual?`<span class="lbl">닉네임</span><input class="in ${c.name?'':'need'}" id="cfn" style="width:150px" maxlength="12" value="${esc(c.name)}" aria-label="${esc(nick(c))}" data-cf="name">
         <button class="btn sm" data-act="clook">조회</button><span class="lbl">이미지 URL</span><input class="in" style="width:200px" value="${esc(c.img||'')}" data-cf="img">`:`<span class="lbl">${esc(job(c))}</span>`}
