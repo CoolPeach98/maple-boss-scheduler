@@ -3654,7 +3654,7 @@ const ldGroups=l=>[...Object.entries(l.grp||{}).map(([boss,g])=>({boss,d:g.d,sel
 const ldKs=g=>Object.keys(g.sel).filter(k=>k!=='__c'||g.name.trim());
 // v44 m7: several drops in one sheet. ui.ld.sel = {itemKey|'__c': {qty, holder, sp}}; '__c' = 직접 입력 (ui.ld.name).
 // Older callers that set ui.ld.item (+qty/holder/split) still work.
-const ldDef=(k,l)=>isSeasonB(l.boss)?(isFragIt(k)?{qty:'',holder:ME,sp:false,keep:true}:{qty:1,holder:ME,sp:false,keep:true}):{qty:1,holder:null,sp:(l.who||ldBossWho(l)).length>1&&(k==='__c'?true:!!(LITEMS[k]||{}).sp)};
+const ldDef=(k,l)=>isSeasonB(l.boss)?(isFragIt(k)?{qty:'',holder:ME,sp:false,keep:true}:{qty:1,holder:ME,sp:false}):{qty:1,holder:null,sp:(l.who||ldBossWho(l)).length>1&&(k==='__c'?true:!!(LITEMS[k]||{}).sp)};
 // v45: 같은 파티·보스·난이도·리셋 주에 이미 기록한 보스 아이템 (한 판에 같은 아이템은 1개)
 // 보스 표기는 앱 전체와 같이 난이도 먼저: '카오스 칼로스'
 function lbd(r){const d=DIFF_KO[r.diff];return d?d+' '+r.boss:r.boss;}
