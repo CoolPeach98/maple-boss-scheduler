@@ -3805,7 +3805,7 @@ function ldropModal(){const l=ui.ld;l.sel=l.sel||{};const b=bById(l.bid),isSea=i
 // v50.5 묶음 정산 보기: 한꺼번에 정산한 기록의 합계와 아이템별 금액, 파티원별 등록가
 function lgrpModal(){const s=lootSet(ui.lgs);if(!s)return '';const c=lsCalc(s),R=lootState(),rs=s.of.map(id=>R.find(r=>r.id===id)).filter(Boolean);
   const hasTo=!!(s.ir&&Object.values(s.ir).some(v=>v&&(v.to||v.qt))),mixW=!!(s.ir&&new Set(s.of.map(x=>[...((s.ir[x]&&s.ir[x].w)||s.who)].sort().join('\0'))).size>1);
-  return `<div class="mb" data-act="close"><div role="dialog" aria-modal="true" aria-label="묶음 정산" class="md ltm lgm" data-stop="1"><div class="ph"><h2>묶음 정산 · ${rs.length}개</h2>${s.void?'<span class="ltg">취소됨</span>':''}<span class="sp"></span><button class="btn sm ghost" data-act="close" aria-label="닫기">${I.x}</button></div><div class="bd">
+  return `<div class="mb" data-act="close"><div role="dialog" aria-modal="true" aria-label="분배 정산" class="md ltm lgm" data-stop="1"><div class="ph"><h2>분배 정산 (${rs.length}건)</h2>${s.void?'<span class="ltg">취소됨</span>':''}<span class="sp"></span><button class="btn sm ghost" data-act="close" aria-label="닫기">${I.x}</button></div><div class="bd">
     <div class="lsi">${rs.map(r=>{const it=s.ir&&s.ir[r.id],wi=(it&&it.w)||s.who,rt=it&&it.r?lRatioTag(wi,it.r):'',act=c.itemActions&&c.itemActions[r.id],cnt=(s.q&&s.q[r.id])||1;
       let toTag='';if(hasTo){if(it&&it.qt&&cnt>=2){const ps=Object.entries(it.qt).map(([p,n])=>`${esc(p)} ×${n}`),u=Object.values(it.qt).reduce((a,n)=>a+n,0);if(cnt-u>0)ps.push(`판매 ×${cnt-u}`);toTag=`<span class="ltg ok">${ps.join(', ')}</span>`;}else toTag=act&&act.action==='keep'?`<span class="ltg ok">${esc(act.to)} 수령</span>`:`<span class="ltg">판매</span>`;}
       const tags=[mixW?`<span class="ltg">${wi.length}인</span>`:'',rt?`<span class="ltg">${esc(rt)}</span>`:'',toTag].filter(Boolean).join('');
@@ -4514,7 +4514,7 @@ async function lootReceiptFor(idOrCalc,mode){
     const subParts=[];
     if(r){subParts.push(r.day.slice(5).replace('-','/'));if(r.snap.name)subParts.push(r.snap.name);else subParts.push(lbd(r));}
     if(rt&&rt!=='균등')subParts.push(rt);
-    meta={title:rs.length>1?`묶음 정산 · ${rs.length}개`:(r?r.name+(s.q[r.id]>1?' ×'+s.q[r.id]:''):'정산 영수증'),
+    meta={title:rs.length>1?`분배 정산 (${rs.length}건)`:(r?r.name+(s.q[r.id]>1?' ×'+s.q[r.id]:''):'분배 정산'),
       sub:subParts.join(' · '),items,saved,showPaid:!s.void};
     fname=`mepot_receipt_${(meta.title||'loot').replace(/[\\/:*?"<>|]/g,'_').slice(0,24)}.png`;
   }
