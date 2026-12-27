@@ -1202,7 +1202,7 @@ const WEEKLY=[
 ];
 // v50.57: 챌린저스 월드 전용 시즌 보스 템플릿 — 다음 시즌에는 이 객체와 icons2/<id>.webp만 교체하면 그대로 동작
 const SEASON_BOSS={
- id:'힐데',api:'힐데',d:['N','H','E'],max:1,season:true,
+ id:'힐데',api:'시즌 보스 힐데',d:['N','H','E'],max:1,season:true,
  price:{N:200000000,H:450000000,E:750000000},
  worldRe:/^챌린저스/,
  eter:{key:'eter_hilde',name:'힐데의 에테르넬 방어구 상자',d:'HE',g:'장신망',ic:'eter_hilde'},
@@ -1236,7 +1236,7 @@ const PRICE=Object.assign(Object.create(null),{
 const BMAP=Object.assign(Object.create(null),Object.fromEntries(ALL.map(b=>[b.id,b])));
 const CAP=90;let capMemo=null,dropN=0;
 const ORDER=Object.assign(Object.create(null),Object.fromEntries(ALL.map((b,i)=>[b.id,i])));
-const API2ID=Object.assign(Object.create(null),Object.fromEntries(ALL.map(b=>[b.api,b.id])));
+const API2ID=Object.assign(Object.create(null),Object.fromEntries(ALL.map(b=>[b.api,b.id])),{[SEASON_BOSS.id]:SEASON_BOSS.id});
 const DAYS=['목','금','토','일','월','화','수'];
 const COLORS=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#38d9a9','#4dabf7','#748ffc','#da77f2','#f783ac','#adb5bd'],COLOR_KO=['빨강','주황','노랑','초록','청록','파랑','남색','보라','분홍','회색'];
 // v21: current worlds only (리부트/리부트2 became 에오스/핼리오스 on 2024-12-19; 챌린저스 is seasonal; 스페셜 are event worlds)
@@ -1836,7 +1836,7 @@ function slots(c,st=S){
 function seasonSlot(c,st=S){
   if(!isChallengerChar(c,st)) return null;
   if(c.season&&SEASON_BOSS.d.includes(c.season.d)) return {b:SEASON_BOSS.id,d:c.season.d,n:1};
-  if(!c.custom){const cc=st.cache[c.id],r=cc&&cc.sched&&cc.sched[SEASON_BOSS.id];if(r&&r.reg&&SEASON_BOSS.d.includes(r.reg))return {b:SEASON_BOSS.id,d:r.reg,n:1};}
+  if(!c.custom){const cc=st.cache[c.id],r=cc&&cc.sched&&cc.sched[SEASON_BOSS.id],d=r&&(r.reg||r.clr);if(d&&SEASON_BOSS.d.includes(d))return {b:SEASON_BOSS.id,d,n:1};}
   return null;
 }
 function monthlySlot(c,st=S){
