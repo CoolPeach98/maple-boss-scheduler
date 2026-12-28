@@ -4881,7 +4881,7 @@ function ahApply(mode){const a=ui.ah;if(!a)return;const sel=ahVisible().filter(r
       if(!dr||!(v>0)||(x.im&&x.im[did]==='buy'))continue;
       const cur=agg.get(did)||{p:0,q:0};cur.p+=v;cur.q+=Math.max(1,Math.floor(+r.qty||1));agg.set(did,cur);}
     if(!agg.size){toast('정산 항목과 연결된 행을 선택해 주세요');return;}
-    x.mode='sale';
+    x.mode='sale';x.allocDismiss=true;x.allocOn=false;x.manualTo={};x.manualQt={};
     for(const [did,cur] of agg){const dr=R.get(did),ps=n0(cur.p);
       if(x.ids.length>1){x.pm='each';x.pr[did]=ps;delete x.off[did];}else x.amt=ps;
       if(dr.qty-dr.sold>1)x.q[did]=String(Math.min(dr.qty-dr.sold,cur.q));}
@@ -4910,7 +4910,7 @@ function ahApply(mode){const a=ui.ah;if(!a)return;const sel=ahVisible().filter(r
   const ret=ui.ahret||null;ui.ah=null;
   if(mode==='drop'){ui.modal=ret;render();if(created)undoToast(`${created}건 드랍 기록으로 저장했어요`,snap);else toast('이미 기록된 항목이에요');return;}
   ui.modal=ret;lsxOpen(ids);
-  if(ui.lsx){const x=ui.lsx;x.mode='sale';
+  if(ui.lsx){const x=ui.lsx;x.mode='sale';x.allocDismiss=true;
     if(ids.length>1){x.pm='each';for(const id of ids){x.pr[id]=n0(priceById[id]);if(qtyById[id])x.q[id]=String(qtyById[id]);}}
     else if(ids.length===1){x.amt=n0(priceById[ids[0]]);if(qtyById[ids[0]])x.q[ids[0]]=String(qtyById[ids[0]]);}
     render();}
