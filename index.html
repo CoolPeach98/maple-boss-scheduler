@@ -1899,7 +1899,8 @@ function status(c,b,d){
   const o=(ovStore(b).m[c.id]||{})[b];
   const cleared=o===undefined?auto:o;
   const apiD=a?(a.clr||a.reg):null;
-  return {a,auto,o,cleared,apiD,mismatch:!!(d&&apiD&&apiD!==d)};
+  const clrDiff=!!(d&&a&&a.clr&&a.clr!==d),regDiff=!!(d&&a&&a.reg&&a.reg!==d);
+  return {a,auto,o,cleared,apiD,clrDiff,regDiff,mismatch:clrDiff||regDiff};
 }
 const fresh=(cc,b)=>BMAP[b]&&BMAP[b].monthly?cc.mk===monthKey():cc.wk===weekKey();
 function setClear(cid,b,val){const c=charById(cid);if(!c)return;const st=status(c,b),m=ovStore(b).m;m[cid]=m[cid]||{};if(val===st.auto)delete m[cid][b];else m[cid][b]=val;markDay(cid,b,val);}
@@ -2386,11 +2387,14 @@ function tile(c,s,mon,sea){
   if(bb){const sc=schedOf(bb,it);when=schedTxt(sc);
     if(!st.cleared){const ws=weekStartKst(),o=occ(sc,ws);
       if(o&&o.at>=ws&&o.at<ws+7*D){const i=dayOfMs(o.day),late=passed(o,kst().getTime());dy=`<span class="dy ${late?'late':i===todayIdx()?'td':''}">${DAYS[i]}</span>`;}}}
-  // v50.9 수동 점 설명: 난이도가 다르면 난이도 문구, 같으면 클리어 여부 문구. 게임 클리어 기록이 확인될 때만 '클리어 기록: 난이도'
-  const ckT=st.a&&st.a.clr?`클리어 기록: ${DIFF_KO[st.a.clr]||''}`:'';
-  const mnT=man?([st.mismatch?'인게임 스케줄러와 다른 난이도입니다.':st.cleared!==st.auto?'인게임 기록과 클리어 여부가 다릅니다.':'',ckT].filter(Boolean).join(' ')||'인게임 기록: 미클리어'):'';
+  // v50.9 수동 점 설명 + 실제 클리어(a.clr)와 인게임 스케줄러 등록(a.reg) 난이도 구분
+  const ckT=st.a&&st.a.clr?`실제 클리어: ${DIFF_KO[st.a.clr]||''}`:'';
+  const mnT=man?([st.regDiff?`게임 스케줄러 등록(${DIFF_KO[st.a.reg]})과 다른 난이도예요.`:st.clrDiff?`실제 클리어(${DIFF_KO[st.a.clr]})와 다른 난이도예요.`:st.cleared!==st.auto?'인게임 기록과 클리어 여부가 달라요.':'',st.clrDiff?'':ckT].filter(Boolean).join(' ')||'인게임 기록: 미클리어'):'';
   const capd=!mon&&!sea&&capInfo().drop.has(c.id+'|'+s.b);
-  const tip=sea?`${DIFF_KO[s.d]} ${s.b} · 시즌 보스 (1인 · ${won(price(s.b,s.d))})\n`+(st.cleared?'✓ 클리어':'미클리어')+'\n주간 12회·결정 90개 제한 제외':`${DIFF_KO[s.d]} ${s.b} · ${bb?iSize(bb,it):s.n}인\n`+(st.cleared?'✓ 클리어':'미클리어')+(capd?'\n90결정 초과로 수익 제외':'')+(man?`\n${mnT}`:'')+(st.mismatch?`\n게임 스케줄러 난이도: ${DIFF_KO[st.apiD]}`:'')+(bb?`\n${bText(bb)?bText(bb)+' · ':''}${when}`:'');
+  const clrLine=st.cleared?(st.clrDiff&&st.o===undefined?`✓ 클리어 (실제 클리어: ${DIFF_KO[st.a.clr]})`:'✓ 클리어'):'미클리어';
+  const regLine=st.regDiff?`\n게임 스케줄러 등록: ${DIFF_KO[st.a.reg]}`:'';
+  const clrExtra=!st.cleared&&st.clrDiff&&!man?`\n실제 클리어: ${DIFF_KO[st.a.clr]}`:'';
+  const tip=sea?`${DIFF_KO[s.d]} ${s.b} · 시즌 보스 (1인 · ${won(price(s.b,s.d))})\n${clrLine}${regLine}\n주간 12회·결정 90개 제한 제외`:`${DIFF_KO[s.d]} ${s.b} · ${bb?iSize(bb,it):s.n}인\n${clrLine}`+(capd?'\n90결정 초과로 수익 제외':'')+(man?`\n${mnT}`:'')+clrExtra+regLine+(bb?`\n${bText(bb)?bText(bb)+' · ':''}${when}`:'');
   const fc=pfOn()?(bb&&pfMatch(bb)?'fhl':'fdim'):'';
   return `<button class="tile ${st.cleared?'clr':'rem'} ${sea?'sea':''} ${bb?'grp':''} ${capd?'capd':''} ${fc} ${ui.flash===c.id+'|'+s.b?'flash':''}" aria-label="${esc(nick(c)+' '+DIFF_KO[s.d]+' '+s.b+(sea?' 시즌 보스':'')+(st.cleared?' 클리어':' 미클리어')+(capd?' · 90결정 초과 제외':'')+(man?' · '+mnT:''))}" title="${esc(tip)}" aria-pressed="${st.cleared}" data-act="tog" data-c="${esc(c.id)}" data-b="${s.b}" ${bb?`style="--g:${safeColor(bb.color)}"`:''}>${ic(s.b)}<span class="bg ${s.d}">${DIFF_LT[s.d]}</span>${!sea&&!bb&&s.n>1?`<span class="ps">${s.n}</span>`:''}${capd?'<span class="capx" aria-hidden="true">제외</span>':''}${man?`<span class="mn" aria-hidden="true">수동</span><span class="tt" role="tooltip">${esc(mnT)}</span>`:''}${dy}</button>`;
 }
