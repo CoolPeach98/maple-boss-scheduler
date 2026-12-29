@@ -2322,8 +2322,8 @@ function capInfo(){if(capMemo)return capMemo;const by=new Map(),byW=new Map(),mu
   // v48.4: cleared weekly crystals per world this week (monthly excluded, same as the cap)
   const used=[...byW].map(([w,a])=>[w,a.filter(x=>x.c).length,a.length]); // v49.1: [world, cleared, planned]
   return capMemo={drop,over,used,detail};}
-// difficulty a slot is worth: the game's cleared difficulty when the game reports the clear (and neither clear nor difficulty is overridden), else the planned one
-function effD(c,b,d){if(!c)return d;const st=status(c,b);return st.cleared&&st.auto&&st.a&&st.a.clr&&st.o===undefined&&(!c.custom||st.a.reg===d)?st.a.clr:d;}
+// difficulty a slot is worth: always follow the web-registered difficulty d (never silently swap revenue to a.clr)
+function effD(c,b,d){return d;}
 function revenue(c){let wk=0,wkC=0,mo=0,moC=0;const cap=capInfo().drop;
   for(const sl of slots(c)){if(cap.has(c.id+'|'+sl.b))continue;const v=share(sl.b,effD(c,sl.b,sl.d),shareSize(c,sl.b,sl.n));wk+=v;if(status(c,sl.b).cleared)wkC+=v;}
   const sea=seasonSlot(c);if(sea){const v=share(sea.b,effD(c,sea.b,sea.d),1);wk+=v;if(status(c,sea.b).cleared)wkC+=v;}
