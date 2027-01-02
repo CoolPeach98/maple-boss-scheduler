@@ -2726,14 +2726,23 @@ function loadCanvasImg(url){
   if(!url)return Promise.resolve(null);
   if(_cvImgCache.has(url))return _cvImgCache.get(url);
   const p=new Promise(res=>{
-    const im=new Image();
-    let done=false;
-    const fin=v=>{if(!done){done=true;res(v);}};
-    const tm=setTimeout(()=>fin(null),2500);
-    if(!url.startsWith('data:'))im.crossOrigin='anonymous';
-    im.onload=()=>{clearTimeout(tm);fin(im.naturalWidth?im:null);};
-    im.onerror=()=>{clearTimeout(tm);fin(null);};
-    im.src=url;
+    let settled=false;
+    const done=v=>{if(settled)return;settled=true;if(!v)_cvImgCache.delete(url);res(v);};
+    const loadImg=(src,revoke)=>{
+      const im=new Image();
+      const tm=setTimeout(()=>{if(revoke)try{URL.revokeObjectURL(src);}catch(_){}done(null);},3000);
+      if(!src.startsWith('data:')&&!src.startsWith('blob:'))im.crossOrigin='anonymous';
+      im.onload=()=>{clearTimeout(tm);if(revoke)try{URL.revokeObjectURL(src);}catch(_){}done(im.naturalWidth?im:null);};
+      im.onerror=()=>{clearTimeout(tm);if(revoke)try{URL.revokeObjectURL(src);}catch(_){}done(null);};
+      im.src=src;
+    };
+    if(url.startsWith('data:')||url.startsWith('blob:')){loadImg(url,false);return;}
+    const ac=typeof AbortController==='function'?new AbortController():null;
+    const ft=setTimeout(()=>{try{ac&&ac.abort();}catch(_){}},3000);
+    fetch(url,{mode:'cors',cache:'no-store',signal:ac?ac.signal:undefined})
+      .then(r=>{clearTimeout(ft);if(!r.ok)throw new Error('http');return r.blob();})
+      .then(b=>loadImg(URL.createObjectURL(b),true))
+      .catch(()=>{clearTimeout(ft);loadImg(url,false);});
   });
   _cvImgCache.set(url,p);
   return p;
@@ -5508,10 +5517,13 @@ function sumImgModal(){const u=ui.sum;if(!u)return '';
     </div>
     <div class="sumcv ${tn==='dark'?'sumcv-dk':'sumcv-lt'}" id="sumcv"><span class="lbl">이미지를 만드는 중…</span></div>
   </div><div class="ft"><span class="sp"></span><button class="btn" data-act="sumdl">PNG 저장</button><button class="btn pri" data-act="sumcp">이미지 복사</button></div></div></div>`;}
-let _sumSeq=0;
+let _sumSeq=0,_sumLast=null;
+function sumImgSig(u){return u?[u.kind,u.key,!!u.hide,u.style,u.tone,u.loot!==false].join('|'):'';}
 function sumImgPaint(){const box=document.getElementById('sumcv'),u=ui.sum;if(!box||!u)return;
+  const sig=sumImgSig(u);
+  if(_sumLast&&_sumLast.sig===sig&&!box.querySelector('canvas')){box.innerHTML='';box.appendChild(_sumLast.cv);}
   const seq=++_sumSeq,opts={style:u.style,tone:u.tone,loot:u.loot};
-  summaryCardCanvas(u.kind,u.key,!!u.hide,opts).then(cv=>{const b2=document.getElementById('sumcv');if(!b2||ui.modal!=='sumimg'||seq!==_sumSeq)return;b2.innerHTML='';b2.appendChild(cv);}).catch(()=>{});}
+  summaryCardCanvas(u.kind,u.key,!!u.hide,opts).then(cv=>{const b2=document.getElementById('sumcv');if(!b2||ui.modal!=='sumimg'||seq!==_sumSeq)return;_sumLast={sig,cv};b2.innerHTML='';b2.appendChild(cv);}).catch(()=>{});}
 // Stage 3A: When2Meet-style party schedule poll (serverless UI + Worker D1 backend)
 function pollStore(){try{const o=JSON.parse(localStorage.getItem(LSPL));return isObj(o)?o:{};}catch(_){return {};}}
 function pollSaveStore(o){try{localStorage.setItem(LSPL,JSON.stringify(o));}catch(_){}}
@@ -5771,6 +5783,7 @@ function renderCore(){ovlC=null;
   if(mk&&mk===[ui.modal,ui.be,ui.bc].join('|')){scrollsRestore(document.querySelector('.mb'),msc);if(mfo){try{const e=document.querySelector('.md '+mfo);e&&e.focus({preventScroll:true});}catch(_){}}}
   ui.miR=false;if(fid){const e=document.getElementById(fid.id);if(e&&!(e===document.activeElement&&e.value===fid.v)){e.value=fid.v;e.focus({preventScroll:true});try{e.setSelectionRange(fid.s,fid.s);}catch(_){}if(e.dataset.qe)qePreview(e);}}
   observeAcc();masonry();tourSync();
+  if(ui.modal==='sumimg'){const sc=document.getElementById('sumcv');if(sc&&!sc.querySelector('canvas'))sumImgPaint();}
   if(ui.mcT){ui.mcT=0;setTimeout(mcToast,0);}
 }
 
@@ -6063,12 +6076,12 @@ document.addEventListener('click',e=>{
     case 'sclink':{const b=ui.sc&&bById(ui.sc.back);if(b)copyText(scLink(b),'일정 링크를 복사했습니다');break;}
     case 'shvadd':{const v=ui.shv;if(!v)break;const nid=scAdd(v.code);ui.shv=null;if(location.hash.startsWith('#p='))try{history.replaceState(history.state,'',location.pathname+location.search);}catch(_){}if(!nid){ui.modal=null;render();toast('파티를 추가하지 못했습니다');break;}ui.be=nid;ui.modal='bundle';render();toast('공유 링크에서 파티를 추가했습니다',1);break;}
     case 'sumimg':{const [kd,ky]=(t.dataset.v||'').split(':');const k=kd==='r'?'r':kd==='w'?'w':'m';const prev=ui.sum||{};const defTone=document.documentElement.dataset.theme==='dark'?'dark':'light';
-      ui.sum={kind:k,key:k==='r'?'':(ky||(k==='w'?weekKey():monthKey())),hide:!!prev.hide,style:prev.style||'ticket',tone:prev.tone||defTone,loot:prev.loot!==false};ui.modal='sumimg';render();sumImgPaint();break;}
-    case 'sumkind':{if(!ui.sum)break;const k=t.dataset.v==='r'?'r':t.dataset.v==='w'?'w':'m';ui.sum.kind=k;ui.sum.key=k==='r'?'':(k==='w'?weekKey():monthKey());render();sumImgPaint();break;}
-    case 'sumsty':{if(!ui.sum)break;ui.sum.style=t.dataset.v==='panel'?'panel':'ticket';render();sumImgPaint();break;}
-    case 'sumtone':{if(!ui.sum)break;ui.sum.tone=t.dataset.v==='dark'?'dark':'light';render();sumImgPaint();break;}
-    case 'sumhide':{if(!ui.sum)break;ui.sum.hide=!ui.sum.hide;render();sumImgPaint();break;}
-    case 'sumloot':{if(!ui.sum)break;ui.sum.loot=ui.sum.loot===false;render();sumImgPaint();break;}
+      ui.sum={kind:k,key:k==='r'?'':(ky||(k==='w'?weekKey():monthKey())),hide:!!prev.hide,style:prev.style||'ticket',tone:prev.tone||defTone,loot:prev.loot!==false};ui.modal='sumimg';render();break;}
+    case 'sumkind':{if(!ui.sum)break;const k=t.dataset.v==='r'?'r':t.dataset.v==='w'?'w':'m';ui.sum.kind=k;ui.sum.key=k==='r'?'':(k==='w'?weekKey():monthKey());render();break;}
+    case 'sumsty':{if(!ui.sum)break;ui.sum.style=t.dataset.v==='panel'?'panel':'ticket';render();break;}
+    case 'sumtone':{if(!ui.sum)break;ui.sum.tone=t.dataset.v==='dark'?'dark':'light';render();break;}
+    case 'sumhide':{if(!ui.sum)break;ui.sum.hide=!ui.sum.hide;render();break;}
+    case 'sumloot':{if(!ui.sum)break;ui.sum.loot=ui.sum.loot===false;render();break;}
     case 'sumcp':{if(ui.sum)summaryCardExport(ui.sum.kind,ui.sum.key,!!ui.sum.hide,'copy',{style:ui.sum.style,tone:ui.sum.tone,loot:ui.sum.loot});break;}
     case 'sumdl':{if(ui.sum)summaryCardExport(ui.sum.kind,ui.sum.key,!!ui.sum.hide,'save',{style:ui.sum.style,tone:ui.sum.tone,loot:ui.sum.loot});break;}
     case 'bpoll':{ui.more=false;pollOpenCreate(id||ui.be||'');break;}
